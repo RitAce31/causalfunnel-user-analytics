@@ -1,36 +1,151 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CausalFunnel User Analytics
 
-## Getting Started
+A small full-stack analytics application for the CausalFunnel assessment. It tracks page views and clicks, stores events in MongoDB, and displays session journeys and click heatmaps in a Next.js dashboard.
 
-First, run the development server:
+## Tech Stack
+
+- Next.js, React, TypeScript, App Router
+- Next.js Route Handlers for the backend API
+- MongoDB Atlas with the official MongoDB Node.js driver
+- Tailwind CSS
+- Plain JavaScript tracking script served from `public/tracker.js`
+- Vercel-ready deployment
+
+## Features
+
+- Tracks `page_view` and `click` events.
+- Persists a `session_id` in `localStorage`.
+- Stores event type, page URL, timestamp, session ID, user agent, and click coordinates.
+- Lists sessions with event counts and activity time.
+- Shows ordered events for a selected session.
+- Shows a simple visual click heatmap for selected page URLs.
+- Includes a tracked demo page at `/demo`.
+
+## Setup
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Create `.env.local`:
+
+```bash
+MONGODB_URI="your-mongodb-atlas-connection-string"
+MONGODB_DB="causalfunnel_analytics"
+```
+
+3. Run the app:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+4. Open:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Dashboard: `http://localhost:3000`
+- Demo page: `http://localhost:3000/demo`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Visit the demo page first, click a few elements, then return to the dashboard and refresh.
 
-## Learn More
+## API
 
-To learn more about Next.js, take a look at the following resources:
+### `POST /api/events`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Receives tracking events.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```json
+{
+  "session_id": "session-id",
+  "type": "click",
+  "page_url": "http://localhost:3000/demo",
+  "timestamp": "2026-05-12T12:00:00.000Z",
+  "x": 240,
+  "y": 320
+}
+```
 
-## Deploy on Vercel
+`type` must be `page_view` or `click`. Click events require numeric `x` and `y`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### `GET /api/sessions`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Returns sessions with event counts, first activity, latest activity, and visited pages.
+
+### `GET /api/sessions/[sessionId]/events`
+
+Returns all events for a session ordered by timestamp.
+
+### `GET /api/pages`
+
+Returns tracked page URLs with total events and click counts.
+
+### `GET /api/heatmap?page_url=...`
+
+Returns click coordinates for the selected page URL.
+
+## Tracking Script
+
+The tracker is available at:
+
+```html
+<script src="/tracker.js" defer></script>
+```
+
+It sends a `page_view` when the page loads and sends a `click` event for every document click. It uses `navigator.sendBeacon` when available and falls back to `fetch`.
+
+## Quality Checks
+
+```bash
+npm run lint
+npm run build
+```
+
+## GitHub
+
+If GitHub CLI is installed and authenticated:
+
+```bash
+git init
+git add .
+git commit -m "Build CausalFunnel user analytics app"
+gh repo create RitAce31/causalfunnel-user-analytics --public --source=. --remote=origin --push
+```
+
+If the repository already exists:
+
+```bash
+git remote add origin https://github.com/RitAce31/causalfunnel-user-analytics.git
+git branch -M main
+git push -u origin main
+```
+
+## Vercel Deployment
+
+1. Create a project in Vercel under `ritace31s-projects`.
+2. Connect the GitHub repository.
+3. Add environment variables:
+
+```bash
+MONGODB_URI="your-mongodb-atlas-connection-string"
+MONGODB_DB="causalfunnel_analytics"
+```
+
+4. Deploy.
+
+If Vercel CLI is installed and authenticated:
+
+```bash
+npm i -g vercel
+vercel
+vercel env add MONGODB_URI
+vercel env add MONGODB_DB
+vercel --prod
+```
+
+## Assumptions And Trade-offs
+
+- MongoDB Atlas is used because Vercel serverless functions need a hosted database.
+- The heatmap uses dots on a fixed viewport preview instead of screenshot replay, which keeps the assessment focused and reliable.
+- The dashboard has no authentication because the assignment does not require it.
+- The tracker is optimized for the included same-origin demo page, with permissive CORS support for basic external testing.
